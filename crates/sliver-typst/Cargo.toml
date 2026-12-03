@@ -11,3 +11,4 @@ typst-assets = { version = "0.15.1", features = ["fonts"] }
 typst-ide = "0.15.1"
 typst-layout = "0.15.1"
 typst-svg = "0.15.1"
+time = { version = "0.3.55", features = ["local-offset"] }

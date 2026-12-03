@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::sync::Mutex;
+use time::{OffsetDateTime, UtcOffset};
 
 use typst::diag::{FileError, FileResult, PackageError, SourceDiagnostic};
 use typst::foundations::{
@@ -1128,14 +1129,40 @@ impl World for CompileWorld<'_> {
         self.engine.fonts.get(index).cloned()
     }
 
-    fn today(&self, _offset: Option<Duration>) -> Option<Datetime> {
-        None
+    fn today(&self, offset: Option<Duration>) -> Option<Datetime> {
+        let now = OffsetDateTime::now_utc();
+        let now = match offset {
+            // `time` can't read the local offset on Linux once other threads
+            // exist (it would be unsound there), so it errs and we use UTC.
+            None => now.to_offset(UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC)),
+            // Any duration, not just a valid time zone; UTC only on overflow.
+            Some(offset) => now.checked_add(offset.into()).unwrap_or(now),
+        };
+        Some(Datetime::Date(now.date()))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn today_follows_the_offset() {
+        let mut engine = Engine::new();
+        let src = "#datetime.today().display()\n#datetime.today(offset: 5).display()\n#datetime.today(offset: 99).display()";
+        engine.set_source("/main.typ", src).unwrap();
+        let out = engine.compile("/main.typ", false).unwrap();
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+
+        let world = engine.world(file_id("/main.typ").unwrap());
+        let utc = time::OffsetDateTime::now_utc();
+        let offset =
+            time::Duration::days(5) - time::Duration::hours(10) + time::Duration::seconds(4);
+        assert_eq!(
+            world.today(Some(offset.into())),
+            Some(Datetime::Date((utc + offset).date()))
+        );
+    }
 
     #[test]
     fn compiles_to_svg_pages() {
