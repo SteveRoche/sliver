@@ -561,54 +561,60 @@ export function Preview(props: PreviewProps) {
     });
   });
 
+  // Notices and diagnostics sit below the scrolling pages, at the pane's
+  // bottom. Both children are static: the scrollbar thumbs go in here too.
   return (
-    <div
-      class="preview"
-      ref={el => {
-        container = el;
-        withOverlayScrollbar(el);
-      }}
-      data-preview-theme={isPreviewDark() ? 'dark' : 'light'}
-      style={{ '--max-page-width': `${settings.maxPreviewWidth}px` }}
-    >
-      <div class="pages" ref={pagesHost} />
-      <Show when={props.notice}>
-        {notice => <div class="loading">{notice()}</div>}
-      </Show>
-      <Show when={(props.loadingPackages ?? []).length > 0}>
-        <div class="loading">
-          Downloading {(props.loadingPackages ?? []).join(', ')}...
-        </div>
-      </Show>
-      <Show when={props.diagnostics.length > 0}>
-        <ul class="diagnostics">
-          <For each={props.diagnostics}>
-            {d => (
-              <li class={d.severity}>
-                <SeverityIcon severity={d.severity} />
-                <div>
-                  <span class="diagnostic-message">
-                    <Show when={preambleName(d.path)}>
-                      {name => <span class="location">In {name()}</span>}
-                    </Show>
-                    <Show when={d.range}>
-                      {range => (
-                        <span class="location">
-                          {range().start.line + 1}:{range().start.column + 1}
-                        </span>
-                      )}
-                    </Show>
-                    {d.message}
-                  </span>
-                  <For each={d.hints}>
-                    {hint => <div class="hint">hint: {hint}</div>}
-                  </For>
-                </div>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
+    <div class="preview-frame">
+      <div
+        class="preview"
+        ref={el => {
+          container = el;
+          withOverlayScrollbar(el);
+        }}
+        data-preview-theme={isPreviewDark() ? 'dark' : 'light'}
+        style={{ '--max-page-width': `${settings.maxPreviewWidth}px` }}
+      >
+        <div class="pages" ref={pagesHost} />
+      </div>
+      <div class="preview-messages" ref={withOverlayScrollbar}>
+        <Show when={props.notice}>
+          {notice => <div class="loading">{notice()}</div>}
+        </Show>
+        <Show when={(props.loadingPackages ?? []).length > 0}>
+          <div class="loading">
+            Downloading {(props.loadingPackages ?? []).join(', ')}...
+          </div>
+        </Show>
+        <Show when={props.diagnostics.length > 0}>
+          <ul class="diagnostics">
+            <For each={props.diagnostics}>
+              {d => (
+                <li class={d.severity}>
+                  <SeverityIcon severity={d.severity} />
+                  <div>
+                    <span class="diagnostic-message">
+                      <Show when={preambleName(d.path)}>
+                        {name => <span class="location">In {name()}</span>}
+                      </Show>
+                      <Show when={d.range}>
+                        {range => (
+                          <span class="location">
+                            {range().start.line + 1}:{range().start.column + 1}
+                          </span>
+                        )}
+                      </Show>
+                      {d.message}
+                    </span>
+                    <For each={d.hints}>
+                      {hint => <div class="hint">hint: {hint}</div>}
+                    </For>
+                  </div>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+      </div>
     </div>
   );
 }

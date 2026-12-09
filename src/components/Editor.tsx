@@ -13,6 +13,7 @@ import {
   highlightActiveLineGutter,
   keymap,
   lineNumbers,
+  scrollPastEnd,
   tooltips,
 } from '@codemirror/view';
 import { getCM, Vim, vim } from '@replit/codemirror-vim';
@@ -226,6 +227,9 @@ export function Editor(props: EditorProps) {
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.lineWrapping,
+          // The last line can scroll up to the top, so editing the end of a
+          // long note doesn't happen at the bottom edge.
+          scrollPastEnd(),
           EditorView.updateListener.of(update => {
             if (update.docChanged) {
               const { doc } = update.state;
