@@ -245,10 +245,18 @@ function reconcilePages(host: HTMLElement, pages: Page[]) {
       }
       const top = String(band.top);
       const height = String(band.height);
+      const pageHeight = String(page.height);
       // Unchanged bands (most of them, after an edit) cost no style writes.
-      if (bandEl.dataset.top !== top || bandEl.dataset.height !== height) {
+      // Positions are percentages of the page's height, so a band that kept
+      // its place still needs them rewritten when the page's height changed.
+      if (
+        bandEl.dataset.top !== top ||
+        bandEl.dataset.height !== height ||
+        bandEl.dataset.pageHeight !== pageHeight
+      ) {
         bandEl.dataset.top = top;
         bandEl.dataset.height = height;
+        bandEl.dataset.pageHeight = pageHeight;
         bandEl.style.top = percent(band.top, page.height);
         bandEl.style.height = percent(band.height, page.height);
       }
